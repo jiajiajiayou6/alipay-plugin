@@ -1,0 +1,45 @@
+{
+    "compileType": "miniprogram",
+    "libVersion": "2.27.3",
+    "miniprogramRoot": "miniprogram/",
+    "packOptions": {
+        "ignore": [],
+        "include": []
+    },
+    "setting": {
+        "coverView": true,
+        "es6": true,
+        "postcss": true,
+        "minified": true,
+        "enhance": true,
+        "showShadowRootInWxmlPanel": true,
+        "packNpmRelationList": [],
+        "babelSetting": {
+            "ignore": [],
+            "disablePlugins": [],
+            "outputPath": ""
+        },
+        "uglifyFileName": false,
+        "uploadWithSourceMap": true,
+        "packNpmManually": false,
+        "minifyWXSS": true,
+        "localPlugins": false,
+        "condition": false,
+        "compileWorklet": false,
+        "disableUseStrict": false,
+        "minifyWXML": true,
+        "useCompilerPlugins": false
+    },
+    "condition": {},
+    "editorSetting": {
+        "tabIndent": "insertSpaces",
+        "tabSize": 4
+    },
+    "srcMiniprogramRoot": "miniprogram/",
+    "simulatorPluginLibVersion": {
+        "wxextd2e17127608c3": "2.27.3"
+    },
+    "appid": "wx370a381e8d04f98d",
+    "miniappPluginId": "wxd81b46767e6e3c41",
+    "projectArchitecture": "multiPlatform"
+}

@@ -1,0 +1,63 @@
+# GitHub Actions：云端 Mac 编译 iOS 支付宝支付插件（无需本地 Mac）@20261207
+# 使用方法：
+#   1. 把整个插件工程（android/ 和 ios/ 目录）上传到 GitHub 仓库
+#   2. 在 GitHub 仓库页面点 Actions → 选择「编译 iOS 支付宝支付插件」→ Run workflow
+#   3. 编译完成后在 Artifacts 下载 AlipayPlugin-framework（内含 framework）
+# 免费额度：私有仓库每月 2000 分钟（编译一次约 3-5 分钟）
+
+name: 编译 iOS 支付宝支付插件
+
+on:
+  workflow_dispatch:  # 只允许手动点按钮触发
+
+jobs:
+  build:
+    runs-on: macos-latest   # GitHub 免费提供的 macOS 云主机（自带 Xcode）
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 选择 Xcode 版本
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: 安装 CocoaPods 依赖（支付宝 SDK）
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: 编译插件（真机 arm64 + 模拟器 x86_64）
+        working-directory: ios
+        run: |
+          PLUGIN_ID="wxd81b46767e6e3c41"   # 与插件工程 pluginId 一致（2026-12-04 生成）
+          TEMP_BUILD_DIR=$(mktemp -d)
+
+          # 用 xcworkspace（因用了 CocoaPods）
+          xcodebuild clean -workspace NativePlugin.xcworkspace -scheme plugin -derivedDataPath $TEMP_BUILD_DIR
+
+          xcodebuild -workspace NativePlugin.xcworkspace -scheme plugin \
+            -destination generic/platform=iOS -derivedDataPath $TEMP_BUILD_DIR \
+            -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+
+          xcodebuild -workspace NativePlugin.xcworkspace -scheme plugin \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath $TEMP_BUILD_DIR \
+            -configuration Release ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO
+
+          FAT_PATH=$TEMP_BUILD_DIR/Build/Products
+          SIMULATOR_LIB_PATH=$FAT_PATH/Release-iphonesimulator
+          IPHONE_LIB_PATH=$FAT_PATH/Release-iphoneos
+
+          # 合并真机与模拟器二进制为通用 framework
+          lipo -create \
+            "$IPHONE_LIB_PATH/$PLUGIN_ID.framework/$PLUGIN_ID" \
+            "$SIMULATOR_LIB_PATH/$PLUGIN_ID.framework/$PLUGIN_ID" \
+            -output "$FAT_PATH/$PLUGIN_ID"
+
+          cp "$FAT_PATH/$PLUGIN_ID" "$IPHONE_LIB_PATH/$PLUGIN_ID.framework/$PLUGIN_ID"
+          mkdir -p build/ios
+          cp -R "$IPHONE_LIB_PATH/$PLUGIN_ID.framework" build/ios/
+
+      - name: 上传编译产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlipayPlugin-framework
+          path: ios/build/ios/*.framework
+          retention-days: 30

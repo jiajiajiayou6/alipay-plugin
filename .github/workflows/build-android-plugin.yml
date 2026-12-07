@@ -1,0 +1,53 @@
+# GitHub Actions：云端编译 Android 支付宝支付插件（无需本地装 Android Studio / JDK）@20261207
+# 使用方法：
+#   1. 把整个插件工程（android/ 和 ios/ 目录）上传到 GitHub 仓库
+#   2. 在 GitHub 仓库页面点 Actions → 选择「编译 Android 支付宝支付插件」→ Run workflow
+#   3. 编译完成后在 Artifacts 下载 AlipayPlugin-android（内含 aar 与 pom）
+# 免费额度：公开仓库无限；私有仓库每月 2000 分钟（编译一次约 5-10 分钟）
+
+name: 编译 Android 支付宝支付插件
+
+on:
+  workflow_dispatch:  # 只允许手动点按钮触发
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 JDK 8（Gradle 6.7.1 兼容 JAVA8~JAVA15）
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: 安装 Android SDK 依赖组件（build-tools 29.0.2 / android-33）
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          yes | "$SDKMANAGER" "platforms;android-33" "build-tools;29.0.2"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+
+      - name: 写入 local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+
+      - name: 赋予 gradlew 执行权限
+        run: chmod +x android/gradlew
+
+      - name: 编译插件产物（执行 ./gradlew :plugin:build）
+        working-directory: android
+        run: ./gradlew :plugin:build --stacktrace
+
+      - name: 上传编译产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlipayPlugin-android
+          path: |
+            android/localAar/**
+            android/plugin/build/outputs/aar/**
+          retention-days: 30

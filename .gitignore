@@ -1,0 +1,21 @@
+# 云编译不需要的本地备份目录
+_backup_*/
+
+# iOS 编译好的 demo 调试产物（云编译会重新生成，114MB，无需上传）
+ios/resources/
+
+# 本地构建缓存与中间产物（云编译重新生成）
+build/
+android/.gradle/
+android/localAar/
+android/app/build/
+android/plugin/build/
+android/build/
+**/build/
+**/.gradle/
+*.iml
+.idea/
+.DS_Store
+
+# 微信开发者工具本地隐私配置（含本机路径）
+project.private.config.json

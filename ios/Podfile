@@ -1,0 +1,11 @@
+# iOS 插件 CocoaPods 依赖（支付宝 SDK）
+# 在插件工程 ios 目录下执行 pod install
+platform :ios, '11.0'
+
+target 'NativePlugin' do
+  use_frameworks!
+
+  # 支付宝 APP 支付 SDK
+  pod 'AlipaySDK-iOS'
+
+end

@@ -1,0 +1,18 @@
+{
+  "toolkitVersion": "0.11.0",
+  "sdkVersion": "1.6.24",
+  "enableVConsole": "open",
+  "appMenuEnable": true,
+  "sdkKey": "cY1mZuA50+",
+  "sdkKeySecret": "gMcHHSZvHah6XTEqieWWQw",
+  "packageName": "com.swdgj.swdzx",
+  "miniModuleId": "wx155c5292a41b935c",
+  "useExtendedSdk": {},
+  "version": "0.0.1",
+  "versionCode": 100,
+  "usePluginSdk": {},
+  "scheme": "__placeholder__",
+  "targetSdkVersion": 29,
+  "privacyPopup": true,
+  "splashscreen": false
+}
