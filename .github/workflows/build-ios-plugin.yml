@@ -26,20 +26,25 @@ jobs:
 
       - name: 编译插件（真机 arm64 + 模拟器 x86_64）
         working-directory: ios
+        env:
+          # 云端无签名证书，编译 framework 产物不需要签名
+          CODE_SIGNING_ALLOWED: 'NO'
+          CODE_SIGN_IDENTITY: ''
+          CODE_SIGNING_REQUIRED: 'NO'
         run: |
           PLUGIN_ID="wxd81b46767e6e3c41"   # 与插件工程 pluginId 一致（2026-12-04 生成）
           TEMP_BUILD_DIR=$(mktemp -d)
 
           # 用 xcworkspace（因用了 CocoaPods）
-          xcodebuild clean -workspace NativePlugin.xcworkspace -scheme plugin -derivedDataPath $TEMP_BUILD_DIR
+          xcodebuild clean -workspace NativePlugin.xcworkspace -scheme plugin -derivedDataPath $TEMP_BUILD_DIR CODE_SIGNING_ALLOWED=NO
 
           xcodebuild -workspace NativePlugin.xcworkspace -scheme plugin \
             -destination generic/platform=iOS -derivedDataPath $TEMP_BUILD_DIR \
-            -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=NO
+            -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
 
           xcodebuild -workspace NativePlugin.xcworkspace -scheme plugin \
             -destination "generic/platform=iOS Simulator" -derivedDataPath $TEMP_BUILD_DIR \
-            -configuration Release ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO
+            -configuration Release ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
 
           FAT_PATH=$TEMP_BUILD_DIR/Build/Products
           SIMULATOR_LIB_PATH=$FAT_PATH/Release-iphonesimulator
