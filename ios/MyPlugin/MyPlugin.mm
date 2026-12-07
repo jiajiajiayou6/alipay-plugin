@@ -6,6 +6,9 @@
 //  原理：服务端下单返回 orderInfo -> AlipaySDK payOrder 拉起支付宝 App
 //  回调：支付结果通过 callback 回传 JS；App 被支付宝唤回时走 openURL -> processOrderWithPaymentResult
 //
+//  注意：WEAPP_DEFINE_PLUGIN_ID / WEAPP_EXPORT_PLUGIN_METHOD_ASYNC 两个宏展开后是
+//  Obj-C 方法实现，必须放在 @implementation 内部（2026-12-07 云编译修正）
+//
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
@@ -13,22 +16,22 @@
 #import "MyPlugin.h"
 #import <AlipaySDK/AlipaySDK.h>
 
-// 【必须替换】与插件工程、app.js、支付宝开放平台登记的 URL Scheme 保持一致
+// 与插件工程、app.js、支付宝开放平台登记的 URL Scheme 保持一致
 static NSString * const kAliPayScheme = @"swdzxalipay";
+
+// 插件实例化（constructor 在动态库加载时自动执行）
+__attribute__((constructor))
+static void initPluginConstructor() {
+    [MyPlugin registerPluginAndInit:[[MyPlugin alloc] init]];
+}
+
+@implementation MyPlugin
 
 // 注册插件 ID（工具生成的真实 pluginId）
 WEAPP_DEFINE_PLUGIN_ID(wxd81b46767e6e3c41)
 
 // 注册插件异步方法：aliPay({orderInfo}, callback)
 WEAPP_EXPORT_PLUGIN_METHOD_ASYNC(aliPay, @selector(aliPay:withCallback:))
-
-@implementation MyPlugin
-
-// 插件实例化（constructor 在动态库加载时自动执行）
-__attribute__((constructor))
-static void initPlugin() {
-    [MyPlugin registerPluginAndInit:[[MyPlugin alloc] init]];
-}
 
 // 插件初始化方法，在注册插件后会被自动调用
 - (void)initPlugin {
