@@ -2,7 +2,7 @@
 # 在插件工程 ios 目录下执行 pod install
 platform :ios, '11.0'
 
-target 'NativePlugin' do
+target 'wxd81b46767e6e3c41' do  # 工程中插件 target 的真实名称（2026-12-07 云编译验证）
   use_frameworks!
 
   # 支付宝 APP 支付 SDK

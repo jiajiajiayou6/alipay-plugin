@@ -17,12 +17,8 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 设置 JDK 8（Gradle 6.7.1 兼容 JAVA8~JAVA15）
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '8'
-
+      # 注意：此步必须放在切换 JDK8 之前——sdkmanager 要求 JDK 17，
+      # GitHub ubuntu-latest 默认 JDK 即为 17，可正常执行
       - name: 安装 Android SDK 依赖组件（build-tools 29.0.2 / android-33）
         run: |
           SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
@@ -30,8 +26,14 @@ jobs:
             SDKMANAGER="$(command -v sdkmanager)"
           fi
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          yes | "$SDKMANAGER" "platforms;android-33" "build-tools;29.0.2"
+          yes | "$SDKMANAGER" "platforms;android-33" "build-tools;29.0.2" > /dev/null
           echo "ANDROID_HOME=$ANDROID_HOME"
+
+      - name: 设置 JDK 8（Gradle 6.7.1 兼容 JAVA8~JAVA15）
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
 
       - name: 写入 local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
