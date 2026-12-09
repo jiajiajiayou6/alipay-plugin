@@ -24,6 +24,29 @@ jobs:
         working-directory: ios
         run: pod install --repo-update
 
+      - name: 诊断支付宝 SDK 二进制形态
+        working-directory: ios
+        run: |
+          echo "=== Pods 顶层 ==="
+          ls Pods | head -20
+          echo "=== AlipaySDK 相关文件（目录层级） ==="
+          find Pods -maxdepth 6 -name "*AlipaySDK*" | head -30
+          echo "=== 逐个二进制的真实类型 ==="
+          for f in $(find Pods -name "AlipaySDK" -type f 2>/dev/null); do
+            echo "--- $f"
+            file "$f"
+            echo "size: $(du -h "$f" | cut -f1)"
+            otool -L "$f" 2>/dev/null | head -10
+            nm -gU "$f" 2>/dev/null | grep -c "OBJC_CLASS_\$_AlipaySDK" || true
+          done
+          echo "=== Pods 生成的目标类型 ==="
+          grep -o "MACH_O_TYPE = [a-z_]*" Pods/Pods.xcodeproj/project.pbxproj | sort | uniq -c
+          grep -o "PodTargetType[^,]*" Pods/Pods.xcodeproj/project.pbxproj | head -5
+          echo "=== xcconfig 里的链接参数 ==="
+          cat Pods/Target\ Support\ Files/AlipaySDK-iOS/AlipaySDK-iOS.release.xcconfig 2>/dev/null | head -20
+          echo "=== 资源包位置 ==="
+          find Pods -maxdepth 5 -name "*.bundle" | head -10
+
       - name: 编译插件（真机 arm64 + 模拟器 x86_64）
         working-directory: ios
         env:
