@@ -2,12 +2,11 @@
 # 在插件工程 ios 目录下执行 pod install
 platform :ios, '11.0'
 
-target 'NativePlugin' do
+target 'wxd81b46767e6e3c41' do   # 工程里插件 target 的真实名称（2026-12-07 云编译验证）
   # 支付宝 SDK 必须静态链进插件二进制，不能用动态 framework
-  # 否则主App加载插件时找不到 _OBJC_CLASS_$_AlipaySDK，支付调不起来
+  # 否则主 App 加载插件时找不到 _OBJC_CLASS_$_AlipaySDK，支付调不起来
   use_frameworks! :linkage => :static
 
   # 支付宝 APP 支付 SDK
   pod 'AlipaySDK-iOS'
-
 end
