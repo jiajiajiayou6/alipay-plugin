@@ -47,7 +47,7 @@ jobs:
           echo "=== 资源包位置 ==="
           find Pods -maxdepth 5 -name "*.bundle" | head -10
 
-      - name: 编译插件（真机 arm64 + 模拟器 x86_64）
+      - name: 编译插件（仅真机 arm64）
         working-directory: ios
         env:
           # 云端无签名证书，编译 framework 产物不需要签名
@@ -65,9 +65,9 @@ jobs:
             -destination generic/platform=iOS -derivedDataPath $TEMP_BUILD_DIR \
             -configuration Release ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
 
-          xcodebuild -workspace NativePlugin.xcworkspace -scheme plugin \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath $TEMP_BUILD_DIR \
-            -configuration Release ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
+          # 注意：绝不能编译模拟器切片，也绝不能 lipo 合并成通用包。
+          # App Store 校验会拒绝内嵌 framework 中的 x86_64（unsupported architectures），
+          # 且 fat 包还会触发 segment alignment / LC_ENCRYPTION_INFO 校验失败。
 
           FAT_PATH=$TEMP_BUILD_DIR/Build/Products
           SIMULATOR_LIB_PATH=$FAT_PATH/Release-iphonesimulator
@@ -91,13 +91,21 @@ jobs:
           fi
           echo "插件二进制体积: $(du -h "$BIN" | cut -f1)"
 
-          # 合并真机与模拟器二进制为通用 framework
-          lipo -create \
-            "$IPHONE_LIB_PATH/$PLUGIN_ID.framework/$PLUGIN_ID" \
-            "$SIMULATOR_LIB_PATH/$PLUGIN_ID.framework/$PLUGIN_ID" \
-            -output "$FAT_PATH/$PLUGIN_ID"
+          # ---------- 关键校验：产物必须是单架构 arm64 ----------
+          ARCH_INFO=$(lipo -info "$BIN")
+          echo "$ARCH_INFO"
+          if echo "$ARCH_INFO" | grep -qi "x86_64\|i386"; then
+            echo "ERROR: 产物含模拟器架构，App Store 会拒绝（unsupported architectures）"
+            exit 1
+          fi
+          if ! echo "$ARCH_INFO" | grep -q "arm64"; then
+            echo "ERROR: 产物不含 arm64"
+            exit 1
+          fi
 
-          cp "$FAT_PATH/$PLUGIN_ID" "$IPHONE_LIB_PATH/$PLUGIN_ID.framework/$PLUGIN_ID"
+          # 段对齐自检：__TEXT 的 fileoff 必须 16K 对齐，否则 App Store 报 Invalid Segment Alignment
+          echo "=== __TEXT 段对齐 ==="
+          otool -l "$BIN" | awk '/sectname __text/,/fileoff/' | head -20
 
           # 把支付宝 SDK 的资源包放进 MiniPlugin.bundle，随插件复制进主 App
           ALIPAY_BUNDLE=$(find "$PWD/Pods" -type d -name "AlipaySDK.bundle" | head -n 1)
