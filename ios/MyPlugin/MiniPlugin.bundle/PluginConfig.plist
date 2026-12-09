@@ -3,6 +3,8 @@
 <plist version="1.0">
 <dict>
 	<key>CopyResourcesToMainBundle</key>
-	<array/>
+	<array>
+		<string>AlipaySDK.bundle</string>
+	</array>
 </dict>
 </plist>
