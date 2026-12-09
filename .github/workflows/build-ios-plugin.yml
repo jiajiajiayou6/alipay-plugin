@@ -82,11 +82,12 @@ jobs:
             exit 1
           fi
 
-          echo "=== 未定义的支付宝相关符号（应为空）==="
-          UNDEF_ALI=$(nm -u "$BIN" 2>/dev/null | grep -i alipay | head -20 || true)
+          echo "=== 未定义的支付宝相关符号（必须为空）==="
+          UNDEF_ALI=$(nm -u "$BIN" 2>/dev/null | grep -i "AlipaySDK" | head -20 || true)
           echo "${UNDEF_ALI:-<none>}"
           if [ -n "$UNDEF_ALI" ]; then
-            echo "WARNING: 仍存在未定义的支付宝符号，主App加载插件时可能崩溃"
+            echo "ERROR: AlipaySDK 符号仍未解析，插件加载时会崩溃"
+            exit 1
           fi
           echo "插件二进制体积: $(du -h "$BIN" | cut -f1)"
 
